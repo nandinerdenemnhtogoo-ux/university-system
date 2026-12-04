@@ -1,0 +1,916 @@
+openapi: 3.0.3
+info:
+  title: University Course Management API
+  version: 1.0.0
+  description: |
+    Сургалтын системийн REST API (Лаб 1–7).
+    Хамгаалагдсан endpoint-үүдийг туршихын өмнө **POST /api/auth/login**-оор token аваад
+    баруун дээд **Authorize** товчоор token-оо оруулна.
+servers:
+  - url: http://localhost:3000
+
+tags:
+  - name: Auth
+  - name: Courses
+  - name: Students
+  - name: Departments
+  - name: Teachers
+  - name: Rooms
+  - name: Relations
+  - name: Public
+  - name: Demo
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    IdParam:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        example: 1
+
+  responses:
+    BadRequest:
+      description: Өгөгдөл буруу (400)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ValidationError'
+    Unauthorized:
+      description: Нэвтрэх шаардлагатай эсвэл token хүчингүй (401)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Forbidden:
+      description: Үйлдэл хийх эрхгүй (403)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: Олдсонгүй (404)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+  schemas:
+    Error:
+      type: object
+      properties:
+        message:
+          type: string
+          example: Permission denied
+    ValidationError:
+      type: object
+      properties:
+        message:
+          type: string
+          example: Validation failed
+        errors:
+          type: array
+          items:
+            type: string
+          example: ["code талбар шаардлагатай", "credits эерэг бүхэл тоо байх ёстой"]
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+          example: admin
+        password:
+          type: string
+          example: Admin123!
+    RegisterRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+          example: student2
+        password:
+          type: string
+          example: Student123!
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        username:
+          type: string
+          example: admin
+        role:
+          type: string
+          enum: [admin, teacher, student]
+    LoginResponse:
+      type: object
+      properties:
+        token:
+          type: string
+          example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+        user:
+          $ref: '#/components/schemas/User'
+    CourseInput:
+      type: object
+      required: [code, name, credits]
+      properties:
+        code:
+          type: string
+          example: M.SW322
+        name:
+          type: string
+          example: Веб систем ба технологи
+        credits:
+          type: integer
+          minimum: 1
+          example: 3
+        departmentId:
+          type: integer
+          nullable: true
+          example: 1
+        teacherId:
+          type: integer
+          nullable: true
+          example: 1
+        roomId:
+          type: integer
+          nullable: true
+          example: 1
+    Course:
+      allOf:
+        - type: object
+          properties:
+            id:
+              type: integer
+              example: 1
+        - $ref: '#/components/schemas/CourseInput'
+    StudentInput:
+      type: object
+      required: [firstName, lastName, email]
+      properties:
+        firstName:
+          type: string
+          example: Bat
+        lastName:
+          type: string
+          example: Dorj
+        email:
+          type: string
+          example: bat@example.com
+    Student:
+      allOf:
+        - type: object
+          properties:
+            id:
+              type: integer
+              example: 1
+        - $ref: '#/components/schemas/StudentInput'
+    DepartmentInput:
+      type: object
+      required: [code, name]
+      properties:
+        code:
+          type: string
+          example: IT
+        name:
+          type: string
+          example: Informatics
+    Department:
+      allOf:
+        - type: object
+          properties:
+            id:
+              type: integer
+              example: 1
+        - $ref: '#/components/schemas/DepartmentInput'
+    TeacherInput:
+      type: object
+      required: [firstName, lastName, email, departmentId]
+      properties:
+        firstName:
+          type: string
+          example: Ulambayar
+        lastName:
+          type: string
+          example: Turtogtokh
+        email:
+          type: string
+          example: ulambayar@msue.edu.mn
+        departmentId:
+          type: integer
+          example: 1
+    Teacher:
+      allOf:
+        - type: object
+          properties:
+            id:
+              type: integer
+              example: 1
+        - $ref: '#/components/schemas/TeacherInput'
+    RoomInput:
+      type: object
+      required: [code, building, capacity]
+      properties:
+        code:
+          type: string
+          example: "2201"
+        building:
+          type: string
+          example: "2"
+        capacity:
+          type: integer
+          example: 35
+    Room:
+      allOf:
+        - type: object
+          properties:
+            id:
+              type: integer
+              example: 1
+        - $ref: '#/components/schemas/RoomInput'
+
+paths:
+  /api/auth/login:
+    post:
+      tags: [Auth]
+      summary: Нэвтэрч JWT token авах
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Амжилттай нэвтэрлээ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          description: Нэвтрэх нэр эсвэл нууц үг буруу
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/auth/register:
+    post:
+      tags: [Auth]
+      summary: Шинэ хэрэглэгч бүртгэх (эрх нь үргэлж student)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: Амжилттай бүртгэгдлээ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          description: Нэвтрэх нэр давхардсан
+
+  /api/auth/me:
+    get:
+      tags: [Auth]
+      summary: Token-оор нэвтэрсэн хэрэглэгчийн мэдээлэл
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Хэрэглэгчийн мэдээлэл
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/courses:
+    get:
+      tags: [Courses]
+      summary: Бүх хичээлийн жагсаалт (хайлт, шүүлт, хуудаслалттай)
+      description: Бүх нэвтэрсэн хэрэглэгч (admin, teacher, student) ашиглана. Нийт тоо нь X-Total-Count header-т.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: search
+          in: query
+          description: Нэр эсвэл кодоор хайх
+          schema:
+            type: string
+        - name: credits
+          in: query
+          schema:
+            type: integer
+        - name: code
+          in: query
+          schema:
+            type: string
+        - name: departmentId
+          in: query
+          schema:
+            type: integer
+        - name: page
+          in: query
+          description: Хуудасны дугаар (1-ээс)
+          schema:
+            type: integer
+            minimum: 1
+        - name: limit
+          in: query
+          description: Нэг хуудасны хэмжээ (1–100)
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+      responses:
+        '200':
+          description: Амжилттай
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Course'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Courses]
+      summary: Шинэ хичээл нэмэх (admin, teacher)
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CourseInput'
+      responses:
+        '201':
+          description: Амжилттай нэмэгдсэн
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Course'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/courses/{id}:
+    parameters:
+      - $ref: '#/components/parameters/IdParam'
+    get:
+      tags: [Courses]
+      summary: Нэг хичээлийн мэдээлэл авах
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Хичээлийн мэдээлэл
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Course'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Courses]
+      summary: Хичээлийг бүхэлд нь засах (admin, teacher)
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CourseInput'
+      responses:
+        '200':
+          description: Амжилттай засагдсан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Course'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Courses]
+      summary: Хичээлийг хэсэгчлэн засах (admin, teacher)
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                code:
+                  type: string
+                name:
+                  type: string
+                credits:
+                  type: integer
+              example:
+                credits: 4
+      responses:
+        '200':
+          description: Амжилттай засагдсан
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Courses]
+      summary: Хичээл устгах (зөвхөн admin)
+      security:
+        - BearerAuth: []
+      responses:
+        '204':
+          description: Амжилттай устгасан (body хоосон)
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/students:
+    get:
+      tags: [Students]
+      summary: Бүх оюутан (?search=)
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Амжилттай
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Student'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Students]
+      summary: Оюутан бүртгэх (admin, teacher)
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StudentInput'
+      responses:
+        '201':
+          description: Амжилттай
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/students/{id}:
+    parameters:
+      - $ref: '#/components/parameters/IdParam'
+    get:
+      tags: [Students]
+      summary: Нэг оюутан
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Амжилттай
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Students]
+      summary: Оюутныг бүхэлд нь засах (admin, teacher)
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StudentInput'
+      responses:
+        '200':
+          description: Амжилттай
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Students]
+      summary: Оюутныг хэсэгчлэн засах (admin, teacher)
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              example:
+                email: newemail@university.edu
+      responses:
+        '200':
+          description: Амжилттай
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Students]
+      summary: Оюутан устгах (зөвхөн admin)
+      security:
+        - BearerAuth: []
+      responses:
+        '204':
+          description: Амжилттай устгасан
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/departments:
+    get:
+      tags: [Departments]
+      summary: Бүх тэнхим
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Амжилттай
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Department'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Departments]
+      summary: Тэнхим нэмэх (зөвхөн admin)
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DepartmentInput'
+      responses:
+        '201':
+          description: Амжилттай
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/departments/{id}:
+    parameters:
+      - $ref: '#/components/parameters/IdParam'
+    get:
+      tags: [Departments]
+      summary: Нэг тэнхим
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Амжилттай
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Departments]
+      summary: Тэнхимийг засах (зөвхөн admin)
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DepartmentInput'
+      responses:
+        '200':
+          description: Амжилттай
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Departments]
+      summary: Тэнхим устгах (зөвхөн admin)
+      security:
+        - BearerAuth: []
+      responses:
+        '204':
+          description: Амжилттай устгасан
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/teachers:
+    get:
+      tags: [Teachers]
+      summary: Бүх багш (?departmentId=)
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: departmentId
+          in: query
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Амжилттай
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Teacher'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Teachers]
+      summary: Багш нэмэх (зөвхөн admin)
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TeacherInput'
+      responses:
+        '201':
+          description: Амжилттай
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/teachers/{id}:
+    parameters:
+      - $ref: '#/components/parameters/IdParam'
+    get:
+      tags: [Teachers]
+      summary: Нэг багш
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Амжилттай
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Teachers]
+      summary: Багш устгах (зөвхөн admin)
+      security:
+        - BearerAuth: []
+      responses:
+        '204':
+          description: Амжилттай устгасан
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/rooms:
+    get:
+      tags: [Rooms]
+      summary: Бүх өрөө (?building=, ?minCapacity=)
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: building
+          in: query
+          schema:
+            type: string
+        - name: minCapacity
+          in: query
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Амжилттай
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Room'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Rooms]
+      summary: Өрөө нэмэх (зөвхөн admin)
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoomInput'
+      responses:
+        '201':
+          description: Амжилттай
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/rooms/{id}:
+    parameters:
+      - $ref: '#/components/parameters/IdParam'
+    get:
+      tags: [Rooms]
+      summary: Нэг өрөө
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Амжилттай
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Rooms]
+      summary: Өрөө устгах (зөвхөн admin)
+      security:
+        - BearerAuth: []
+      responses:
+        '204':
+          description: Амжилттай устгасан
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/departments/{id}/teachers:
+    parameters:
+      - $ref: '#/components/parameters/IdParam'
+    get:
+      tags: [Relations]
+      summary: Тэнхимийн бүх багш
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Амжилттай
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/departments/{id}/courses:
+    parameters:
+      - $ref: '#/components/parameters/IdParam'
+    get:
+      tags: [Relations]
+      summary: Тэнхимийн бүх хичээл
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Амжилттай
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/teachers/{id}/courses:
+    parameters:
+      - $ref: '#/components/parameters/IdParam'
+    get:
+      tags: [Relations]
+      summary: Багшийн заадаг хичээлүүд
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Амжилттай
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/rooms/{id}/courses:
+    parameters:
+      - $ref: '#/components/parameters/IdParam'
+    get:
+      tags: [Relations]
+      summary: Өрөөнд орох хичээлүүд
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Амжилттай
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/courses/{id}/teacher:
+    parameters:
+      - $ref: '#/components/parameters/IdParam'
+    get:
+      tags: [Relations]
+      summary: Хичээлийн багш
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Амжилттай
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/courses/{id}/room:
+    parameters:
+      - $ref: '#/components/parameters/IdParam'
+    get:
+      tags: [Relations]
+      summary: Хичээлийн өрөө
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Амжилттай
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/courses/{id}/department:
+    parameters:
+      - $ref: '#/components/parameters/IdParam'
+    get:
+      tags: [Relations]
+      summary: Хичээлийн тэнхим
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Амжилттай
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/public/courses:
+    get:
+      tags: [Public]
+      summary: Нийтийн хичээлийн жагсаалт (token шаардахгүй)
+      description: Нэвтрэлтгүйгээр 200 авах туршилтад (лаб 7, даалгавар 8, алхам 2) ашиглана.
+      responses:
+        '200':
+          description: Амжилттай
+
+  /api/public/stats:
+    get:
+      tags: [Public]
+      summary: Нийтийн статистик (token шаардахгүй)
+      responses:
+        '200':
+          description: Амжилттай
+
+  /api/demo-error:
+    get:
+      tags: [Demo]
+      summary: Error handler-ийг шалгах (үргэлж 500)
+      responses:
+        '500':
+          description: Internal server error

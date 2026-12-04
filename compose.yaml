@@ -1,0 +1,30 @@
+﻿services:
+  mongodb:
+    image: mongo:8
+    container_name: university-mongo
+    restart: unless-stopped
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build: ./university-system/backend
+    container_name: university-api
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: 3000
+      MONGODB_URI: mongodb://mongodb:27017/university_course_management
+      CORS_ORIGINS: http://localhost:3001
+      JWT_SECRET: university_secret_2026
+    depends_on:
+      mongodb:
+        condition: service_healthy
+
+volumes:
+  mongo_data:

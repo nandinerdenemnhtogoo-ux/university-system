@@ -1,0 +1,19 @@
+[{
+	"_id": {
+		"$oid": "6b12490ed927c96856bfb06d"
+	},
+	"id": 2,
+	"firstName": "Saraa",
+	"lastName": "Bold",
+	"email": "saraa@example.com"
+},
+{
+	"_id": {
+		"$oid": "6b12490ed927c96856bfb06e"
+	},
+	"id": 1,
+	"firstName": "Bat",
+	"lastName": "Dorj",
+	"email": "bat@example.com"
+}]
+
