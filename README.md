@@ -8,3 +8,5 @@ REST API for managing university students and courses using Node.js, Express, Mo
 docker compose up -d --build
 docker compose ps
 ``
+
+- Student API branch workflow documented.
