@@ -1,9 +1,12 @@
 ﻿node_modules
+npm-debug.log*
 .env
 .env.*
 .git
 .gitignore
 *.log
-backup_*.json
-students_export.csv
-students_public.json
+.next
+dist
+coverage
+tests
+*.test.js
